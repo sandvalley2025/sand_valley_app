@@ -14,163 +14,75 @@ class FertilizerMainPage extends StatefulWidget {
   const FertilizerMainPage({super.key});
 
   @override
-  State<FertilizerMainPage> createState() => _FertilizerMainPage();
+  State<FertilizerMainPage> createState() => _FertilizerMainPageState();
 }
 
-class _FertilizerMainPage extends State<FertilizerMainPage> {
-  final ScrollController _scrollController = ScrollController();
-  bool _showTopContainer = true;
+class _FertilizerMainPageState extends State<FertilizerMainPage> {
   bool _isLoading = true;
-
+  String? _error;
   List<Map<String, dynamic>> _fertilizers = [];
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(() {
-      if (_scrollController.offset > 50 && _showTopContainer) {
-        setState(() => _showTopContainer = false);
-      } else if (_scrollController.offset <= 50 && !_showTopContainer) {
-        setState(() => _showTopContainer = true);
-      }
-    });
-
     _fetchFertilizerData();
   }
 
   Future<void> _fetchFertilizerData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
     try {
       final baseUrl = Provider.of<AppState>(context, listen: false).baseUrl;
+      final response = await http.get(Uri.parse("$baseUrl/get-fertilizer-data"));
 
-      final response = await http.get(
-        Uri.parse("$baseUrl/get-fertilizer-data"),
-      );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final List fetched = data['data'] ?? [];
 
-      final data = json.decode(response.body);
-      final List fetched = data['data'] ?? [];
-
-      setState(() {
-        _fertilizers =
-            fetched
-                .map<Map<String, dynamic>>(
-                  (item) => {
-                    'id': item['_id'],
-                    'name': item['name'],
-                    'image': item['img']['url'],
-                  },
-                )
-                .toList();
-      });
+        _fertilizers = fetched.map<Map<String, dynamic>>((item) {
+          return {
+            'id': item['_id'],
+            'name': item['name'],
+            'image': item['img']?['url'] ?? '',
+          };
+        }).toList();
+      } else {
+        _error = "فشل تحميل البيانات: ${response.statusCode}";
+      }
     } catch (e) {
-      debugPrint("❌ Error fetching fertilizer data: $e");
+      _error = "حدث خطأ أثناء تحميل البيانات: $e";
     } finally {
       setState(() => _isLoading = false);
     }
   }
 
   @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    const mainColor = Color(0xff7B970C);
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xff7B970C),
+        backgroundColor: mainColor,
         toolbarHeight: 5,
       ),
       body: BackgroundContainer(
         child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              AnimatedOpacity(
-                opacity: _showTopContainer ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  height: _showTopContainer ? 300 : 0,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xff7B970C).withOpacity(0.69),
-                    borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(30),
-                      bottomRight: Radius.circular(30),
-                    ),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        child: CustomButton(
-                          buttonColor: const Color(0xff7B970C),
-                          routeName: '/home',
-                          icon: Image.asset(
-                            'assets/images/arrow.png',
-                            width: 24,
-                            height: 24,
-                            color: Colors.white,
-                          ),
-                        ),
+          child: _isLoading
+              ? const Center(
+                  child: CircularProgressIndicator(color: mainColor),
+                )
+              : _error != null
+                  ? Center(
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: Colors.red),
                       ),
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 70),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Text(
-                                    "اسمدة",
-                                    style: TextStyle(
-                                      fontSize: 55,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  SizedBox(width: 5),
-                                  ImageIcon(
-                                    AssetImage('assets/images/page_icon.png'),
-                                    size: 100,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        child: RoundedContainer(
-                          image: 'assets/images/fertilizer.png',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Fertilizer List
-              Expanded(
-                child:
-                    _isLoading
-                        ? const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xff7B970C),
-                          ),
-                        )
-                        : _fertilizers.isEmpty
-                        ? const Center(
+                    )
+                  : _fertilizers.isEmpty
+                      ? const Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -190,54 +102,117 @@ class _FertilizerMainPage extends State<FertilizerMainPage> {
                             ],
                           ),
                         )
-                        : ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 20,
+                      : SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: Column(
+                            children: [
+                              // Top section (scrolls normally)
+                              Container(
+                                height: 300,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: mainColor.withOpacity(0.69),
+                                  borderRadius: const BorderRadius.only(
+                                    bottomLeft: Radius.circular(30),
+                                    bottomRight: Radius.circular(30),
+                                  ),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Positioned(
+                                      top: 0,
+                                      left: 0,
+                                      child: CustomButton(
+                                        buttonColor: mainColor,
+                                        routeName: '/home',
+                                        icon: Image.asset(
+                                          'assets/images/arrow.png',
+                                          width: 24,
+                                          height: 24,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    const Center(
+                                      child: Padding(
+                                        padding: EdgeInsets.only(bottom: 70),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              "اسمدة",
+                                              style: TextStyle(
+                                                fontSize: 55,
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            SizedBox(width: 5),
+                                            ImageIcon(
+                                              AssetImage(
+                                                  'assets/images/page_icon.png'),
+                                              size: 100,
+                                              color: Colors.white,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const Positioned(
+                                      bottom: 0,
+                                      left: 0,
+                                      right: 0,
+                                      child: RoundedContainer(
+                                        image: 'assets/images/fertilizer.png',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // Fertilizer List
+                              Column(
+                                children: _fertilizers
+                                    .asMap()
+                                    .entries
+                                    .map((entry) {
+                                  final index = entry.key;
+                                  final item = entry.value;
+                                  final isEven = index % 2 == 0;
+
+                                  return Column(
+                                    children: [
+                                      isEven
+                                          ? CustomWidget2(
+                                              customBorderColor: mainColor,
+                                              customColor: mainColor,
+                                              text: item['name'],
+                                              image: item['image'],
+                                              routeName: '/fertilizer-type-one',
+                                              arguments: {
+                                                'id': item['id'],
+                                                'name': item['name'],
+                                              },
+                                            )
+                                          : CustomWidget2Reversed(
+                                              customBorderColor: mainColor,
+                                              customColor: mainColor,
+                                              text: item['name'],
+                                              image: item['image'],
+                                              routeName: '/fertilizer-type-one',
+                                              arguments: {
+                                                'id': item['id'],
+                                                'name': item['name'],
+                                              },
+                                            ),
+                                    ],
+                                  );
+                                }).toList(),
+                              ),
+                            ],
                           ),
-                          itemCount: _fertilizers.length,
-                          itemBuilder: (context, index) {
-                            final fertilizer = _fertilizers[index];
-                            final isEven = index % 2 == 0;
-
-                            final widget =
-                                isEven
-                                    ? CustomWidget2(
-                                      customBorderColor: const Color(
-                                        0xff7B970C,
-                                      ),
-                                      customColor: const Color(0xff7B970C),
-                                      text: fertilizer['name'],
-                                      image: fertilizer['image'],
-                                      routeName: '/fertilizer-type-one',
-                                      arguments: {
-                                        'id': fertilizer['id'],
-                                        'name': fertilizer['name'],
-                                      },
-                                    )
-                                    : CustomWidget2Reversed(
-                                      customBorderColor: const Color(
-                                        0xff7B970C,
-                                      ),
-                                      customColor: const Color(0xff7B970C),
-                                      text: fertilizer['name'],
-                                      image: fertilizer['image'],
-                                      routeName: '/fertilizer-type-one',
-                                      arguments: {
-                                        'id': fertilizer['id'],
-                                        'name': fertilizer['name'],
-                                      },
-                                    );
-
-                            return Column(
-                              children: [widget, const SizedBox(height: 0)],
-                            );
-                          },
                         ),
-              ),
-            ],
-          ),
         ),
       ),
     );
