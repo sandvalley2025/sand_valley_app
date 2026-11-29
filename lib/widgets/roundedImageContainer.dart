@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/widgets/animations.dart';
 
 class RoundedImageContainer extends StatelessWidget {
   const RoundedImageContainer({super.key, required this.image});
@@ -42,6 +43,7 @@ Widget roundedImageContainer(String image) {
           borderRadius: BorderRadius.circular(40),
           child: Image.network(
             image,
+            frameBuilder: fadeInFrameBuilder,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
               return Container(

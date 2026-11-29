@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/utils/route_args.dart';
 import 'package:sand_valley/widgets/background_container.dart';
 import 'package:sand_valley/widgets/basicContainer.dart';
 import 'package:sand_valley/widgets/circularImageContainer.dart';
@@ -11,8 +12,7 @@ class FertilizerDescriptionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+    final args = routeArgs(context);
 
     final String name = args['name'] ?? 'لا يوجد اسم';
     final String company = args['company'] ?? 'لا يوجد شركة';
@@ -30,7 +30,9 @@ class FertilizerDescriptionPage extends StatelessWidget {
           BackgroundContainer(
             child: Align(
               alignment: Alignment.center,
-              child: Column(
+              child: SingleChildScrollView(
+physics: const BouncingScrollPhysics(),
+child: Column(
                 children: [
                   // Title
                   Roundedtopcontainer(
@@ -49,7 +51,9 @@ class FertilizerDescriptionPage extends StatelessWidget {
                   Basiccontainer(text: company, color: const Color(0xff7B970C)),
 
                   // Description
-                  Transform.translate(
+                  Padding(
+padding: const EdgeInsets.only(bottom: 40),
+child: Transform.translate(
                     offset: const Offset(0, 20),
                     child: Descriptioncontainer(
                       color: Colors.white,
@@ -57,8 +61,10 @@ class FertilizerDescriptionPage extends StatelessWidget {
                       borderColor: const Color(0xff7B970C),
                     ),
                   ),
+),
                 ],
               ),
+),
             ),
           ),
 

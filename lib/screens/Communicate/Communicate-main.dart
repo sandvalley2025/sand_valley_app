@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -19,6 +22,7 @@ class CommunicationPage extends StatefulWidget {
 class _CommunicationPageState extends State<CommunicationPage> {
   List<dynamic> communicationData = [];
   bool isLoading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -27,6 +31,10 @@ class _CommunicationPageState extends State<CommunicationPage> {
   }
 
   Future<void> _fetchCommunicationData() async {
+    setState(() {
+      isLoading = true;
+      _error = null;
+    });
     try {
       final baseUrl = Provider.of<AppState>(context, listen: false).baseUrl;
       final response = await http.get(
@@ -40,11 +48,18 @@ class _CommunicationPageState extends State<CommunicationPage> {
           isLoading = false;
         });
       } else {
-        throw Exception('فشل تحميل بيانات التواصل');
+        setState(() {
+          _error = messageForResponse(response.statusCode, response.body, arabic: true);
+          isLoading = false;
+        });
       }
     } catch (e) {
-      print('Error fetching data: $e');
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() {
+          _error = friendlyError(e, arabic: true);
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -58,11 +73,13 @@ class _CommunicationPageState extends State<CommunicationPage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xff006F54),
-                  ),
-                )
+              ? const AppLoading()
+              : _error != null
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchCommunicationData,
+                    )
               : communicationData.isEmpty
                   ? const Center(
                       child: Column(
@@ -73,7 +90,7 @@ class _CommunicationPageState extends State<CommunicationPage> {
                           Text(
                             'لا توجد بيانات حالياً',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: Colors.grey,
                               fontWeight: FontWeight.bold,
                             ),
@@ -117,7 +134,9 @@ class _CommunicationPageState extends State<CommunicationPage> {
                                     child: Padding(
                                       padding:
                                           const EdgeInsets.only(bottom: 70),
-                                      child: Row(
+                                      child: FittedBox(
+fit: BoxFit.scaleDown,
+child: Row(
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: const [
@@ -138,6 +157,7 @@ class _CommunicationPageState extends State<CommunicationPage> {
                                           ),
                                         ],
                                       ),
+),
                                     ),
                                   ),
                                   const Positioned(
@@ -164,6 +184,7 @@ class _CommunicationPageState extends State<CommunicationPage> {
 
                           final widget = isEven
                               ? CustomWidget2(
+animationIndex: index,
                                   customBorderColor: const Color(0xff006F54),
                                   customColor: const Color(0xff006F54),
                                   text: item['name'] ?? 'بدون اسم',
@@ -172,6 +193,7 @@ class _CommunicationPageState extends State<CommunicationPage> {
                                   arguments: {'id': item['_id']},
                                 )
                               : CustomWidget2Reversed(
+animationIndex: index,
                                   customBorderColor: const Color(0xff006F54),
                                   customColor: const Color(0xff006F54),
                                   text: item['name'] ?? 'بدون اسم',

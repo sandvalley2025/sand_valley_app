@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -42,10 +45,10 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
         final data = body['data']['data'];
         setState(() => _insecticideList = data);
       } else {
-        setState(() => _error = '❌ فشل في تحميل البيانات');
+        setState(() => _error = messageForResponse(res.statusCode, res.body, arabic: true));
       }
     } catch (e) {
-      setState(() => _error = '❌ حدث خطأ أثناء الاتصال: $e');
+      setState(() => _error = friendlyError(e, arabic: true));
     } finally {
       setState(() => _isLoading = false);
     }
@@ -61,15 +64,12 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xff006F54)),
-                )
+              ? const AppLoading()
               : _error != null
-                  ? Center(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Colors.red, fontSize: 16),
-                      ),
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchInsecticideData,
                     )
                   : _insecticideList.isEmpty
                       ? const Center(
@@ -81,7 +81,7 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
                               Text(
                                 'لا يوجد مبيدات حالياً',
                                 style:
-                                    TextStyle(fontSize: 12, color: Colors.grey),
+                                    TextStyle(fontSize: 14, color: Colors.grey),
                               ),
                             ],
                           ),
@@ -121,7 +121,9 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
                                       child: Padding(
                                         padding:
                                             const EdgeInsets.only(bottom: 70),
-                                        child: Row(
+                                        child: FittedBox(
+fit: BoxFit.scaleDown,
+child: Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: const [
@@ -142,6 +144,7 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
                                             ),
                                           ],
                                         ),
+),
                                       ),
                                     ),
                                     const Positioned(
@@ -176,6 +179,7 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
                                           const EdgeInsets.only(bottom: 16.0),
                                       child: isEven
                                           ? CustomWidget2(
+animationIndex: index,
                                               customBorderColor:
                                                   const Color(0xff006F54),
                                               customColor:
@@ -189,6 +193,7 @@ class _InsecticideMainPageState extends State<InsecticideMainPage> {
                                               },
                                             )
                                           : CustomWidget2Reversed(
+animationIndex: index,
                                               customBorderColor:
                                                   const Color(0xff006F54),
                                               customColor:

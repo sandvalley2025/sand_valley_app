@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 
 import 'package:sand_valley/widgets/background_container.dart';
 import 'package:sand_valley/widgets/customButton.dart';
@@ -50,10 +52,10 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
           };
         }).toList();
       } else {
-        _error = "فشل تحميل البيانات: ${response.statusCode}";
+        _error = messageForResponse(response.statusCode, response.body, arabic: true);
       }
     } catch (e) {
-      _error = "حدث خطأ أثناء تحميل البيانات: $e";
+      _error = friendlyError(e, arabic: true);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -71,15 +73,12 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: mainColor),
-                )
+              ? const AppLoading()
               : _error != null
-                  ? Center(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchFertilizerData,
                     )
                   : _fertilizers.isEmpty
                       ? const Center(
@@ -95,7 +94,7 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
                               Text(
                                 'لا توجد أسمدة حالياً',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: Colors.grey,
                                 ),
                               ),
@@ -136,7 +135,9 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
                                     const Center(
                                       child: Padding(
                                         padding: EdgeInsets.only(bottom: 70),
-                                        child: Row(
+                                        child: FittedBox(
+fit: BoxFit.scaleDown,
+child: Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
@@ -157,6 +158,7 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
                                             ),
                                           ],
                                         ),
+),
                                       ),
                                     ),
                                     const Positioned(
@@ -185,6 +187,7 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
                                     children: [
                                       isEven
                                           ? CustomWidget2(
+animationIndex: index,
                                               customBorderColor: mainColor,
                                               customColor: mainColor,
                                               text: item['name'],
@@ -196,6 +199,7 @@ class _FertilizerMainPageState extends State<FertilizerMainPage> {
                                               },
                                             )
                                           : CustomWidget2Reversed(
+animationIndex: index,
                                               customBorderColor: mainColor,
                                               customColor: mainColor,
                                               text: item['name'],

@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
+import 'package:sand_valley/widgets/animations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -19,26 +22,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   Map<String, dynamic> mainCategories = {};
   bool _loading = true;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
     loadCategories();
-  }
-
-  Future<void> _handleAdminTap() async {
-    final role = await _secureStorage.read(key: 'role');
-    if (role != null) {
-      if (role == 'admin') {
-        Navigator.pushNamed(context, '/admin-master');
-      } else if (role == 'user') {
-        Navigator.pushNamed(context, '/admin');
-      } else {
-        Navigator.pushNamed(context, '/admin-login');
-      }
-    } else {
-      Navigator.pushNamed(context, '/admin-login');
-    }
   }
 
   Future<void> loadCategories() async {
@@ -64,10 +53,13 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     } else {
-      if (cachedData == null) {
+      if (cachedData == null && mounted) {
         setState(() {
           _loading = false;
         });
+      }
+      if (cachedData == null && mounted) {
+        showAppSnack(context, _loadError ?? friendlyError('', arabic: true), error: true);
       }
     }
   }
@@ -84,11 +76,11 @@ class _HomeScreenState extends State<HomeScreen> {
         final jsonBody = jsonDecode(response.body);
         return Map<String, dynamic>.from(jsonBody['data']);
       } else {
-        debugPrint('❌ Failed to load categories: ${response.statusCode}');
+        _loadError = messageForResponse(response.statusCode, response.body, arabic: true);
         return {};
       }
     } catch (e) {
-      debugPrint('❌ Exception: $e');
+      _loadError = friendlyError(e, arabic: true);
       return {};
     }
   }
@@ -122,13 +114,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               Flexible(
-                                child: customLayout(
+                                child: FadeSlideIn(
+index: 0,
+dx: -24,
+dy: 0,
+child: customLayout(
                                   image:
                                       mainCategories["seeds"]?["img"]?["url"] ??
                                       "",
                                   text: "بذور",
                                   routeName: '/seed-main',
                                 ),
+),
                               ),
                             ],
                           ),
@@ -141,13 +138,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.start,
                             children: [
                               Flexible(
-                                child: customLayoutReversed(
+                                child: FadeSlideIn(
+index: 1,
+dx: 24,
+dy: 0,
+child: customLayoutReversed(
                                   image:
                                       mainCategories["Fertilizer"]?["img"]?["url"] ??
                                       "",
                                   text: "اسمده",
                                   routeName: '/fertilizer-main',
                                 ),
+),
                               ),
                             ],
                           ),
@@ -160,13 +162,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               Flexible(
-                                child: customLayout(
+                                child: FadeSlideIn(
+index: 2,
+dx: -24,
+dy: 0,
+child: customLayout(
                                   image:
                                       mainCategories["Insecticide"]?["img"]?["url"] ??
                                       "",
                                   text: "مبيدات",
                                   routeName: '/insecticide-main',
                                 ),
+),
                               ),
                             ],
                           ),
@@ -179,29 +186,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.start,
                             children: [
                               Flexible(
-                                child: customLayoutReversed(
+                                child: FadeSlideIn(
+index: 3,
+dx: 24,
+dy: 0,
+child: customLayoutReversed(
                                   image:
                                       mainCategories["Communication"]?["img"]?["url"] ??
                                       "",
                                   text: "تواصل معنا",
                                   routeName: '/communicate-main',
                                 ),
+),
                               ),
                             ],
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextButton(
-                          onPressed: _handleAdminTap,
-                          child: const Text(
-                            'Admin Login',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFFF7941D),
-                              fontWeight: FontWeight.bold,
-                            ),
                           ),
                         ),
                       ),

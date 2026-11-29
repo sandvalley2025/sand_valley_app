@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/widgets/animations.dart';
 
 class Circularimagecontainer extends StatelessWidget {
   const Circularimagecontainer({
@@ -32,6 +33,7 @@ Widget circularContainer(String image, Color borderColor) {
           isNetwork
               ? Image.network(
                 image,
+                frameBuilder: fadeInFrameBuilder,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => _fallbackImage(),
                 loadingBuilder: (context, child, loadingProgress) {

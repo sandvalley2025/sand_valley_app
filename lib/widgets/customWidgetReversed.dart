@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/widgets/animations.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
 class customLayoutReversed extends StatelessWidget {
@@ -90,6 +91,7 @@ Widget circularBoxReversed(
                 child: isNetworkImage
                     ? Image.network(
                         image,
+                        frameBuilder: fadeInFrameBuilder,
                         fit: BoxFit.cover,
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/utils/route_args.dart';
 import 'package:sand_valley/widgets/background_container.dart';
 import 'package:sand_valley/widgets/circularImageContainer.dart';
 import 'package:sand_valley/widgets/customButton.dart';
@@ -19,11 +20,11 @@ class CallPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final arguments = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final arguments = routeArgs(context);
 
-    final String name = arguments?['name'] ?? 'مهندس';
-    final String image = arguments?['image'] ?? 'assets/images/seeds-img.png';
-    final String phone = arguments?['phone'] ?? '';
+    final String name = arguments['name'] ?? 'مهندس';
+    final String image = arguments['image'] ?? 'assets/images/seeds-img.png';
+    final String phone = arguments['phone'] ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -35,7 +36,9 @@ class CallPage extends StatelessWidget {
           BackgroundContainer(
             child: Align(
               alignment: Alignment.center,
-              child: Column(
+              child: SingleChildScrollView(
+physics: const BouncingScrollPhysics(),
+child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   Roundedtopcontainer(
@@ -54,6 +57,7 @@ class CallPage extends StatelessWidget {
                   ),
                 ],
               ),
+),
             ),
           ),
 

@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -26,8 +29,8 @@ class _InsecticideTypePageState extends State<InsecticideTypePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    if (args != null && args.containsKey('categoryId')) {
+    final args = routeArgs(context);
+    if (args.containsKey('categoryId')) {
       categoryId = args['categoryId'];
       categoryName = args['categoryName'] ?? '';
       _fetchTypes();
@@ -50,10 +53,10 @@ class _InsecticideTypePageState extends State<InsecticideTypePage> {
         final data = jsonBody['data'];
         setState(() => _typeList = data);
       } else {
-        setState(() => _error = '❌ فشل تحميل البيانات');
+        setState(() => _error = messageForResponse(response.statusCode, response.body, arabic: true));
       }
     } catch (e) {
-      setState(() => _error = '❌ حدث خطأ: $e');
+      setState(() => _error = friendlyError(e, arabic: true));
     } finally {
       setState(() => _isLoading = false);
     }
@@ -69,20 +72,12 @@ class _InsecticideTypePageState extends State<InsecticideTypePage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xff006F54),
-                  ),
-                )
+              ? const AppLoading()
               : _error != null
-                  ? Center(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          color: Colors.red,
-                          fontSize: 16,
-                        ),
-                      ),
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchTypes,
                     )
                   : _typeList.isEmpty
                       ? Center(
@@ -149,6 +144,7 @@ class _InsecticideTypePageState extends State<InsecticideTypePage> {
 
                               final widget = isEven
                                   ? CustomWidget2(
+animationIndex: index,
                                       customBorderColor:
                                           const Color(0xff006F54),
                                       customColor: const Color(0xff006F54),
@@ -164,6 +160,7 @@ class _InsecticideTypePageState extends State<InsecticideTypePage> {
                                       },
                                     )
                                   : CustomWidget2Reversed(
+animationIndex: index,
                                       customBorderColor:
                                           const Color(0xff006F54),
                                       customColor: const Color(0xff006F54),

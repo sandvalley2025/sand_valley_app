@@ -5,10 +5,16 @@ import 'package:sand_valley/routes/app_routes.dart';
 import 'package:sand_valley/providers/app_state.dart'; // ✅ Import AppState
 import 'package:sand_valley/services/connectivity_service.dart';
 import 'package:lottie/lottie.dart';
+import 'package:sand_valley/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const FlutterSecureStorage secureStorage = FlutterSecureStorage();
+
+  // Admin login now lives in the web dashboard; drop credentials saved by older versions.
+  for (final key in const ['token', 'id', 'name', 'username', 'email', 'role']) {
+    secureStorage.delete(key: key).catchError((_) {});
+  }
 
   runApp(
     MultiProvider(
@@ -44,51 +50,14 @@ class SandValleyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Sand Valley',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            fontFamily: 'Cairo',
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFF7941D),
-              brightness: Brightness.light,
-            ),
-            scaffoldBackgroundColor: Colors.white,
-            primaryColor: const Color(0xFFF7941D),
-            highlightColor: const Color(0xFFF7941D),
-            splashColor: const Color(0xFFF7941D),
-            textSelectionTheme: const TextSelectionThemeData(
-              cursorColor: Color(0xFFF7941D),
-              selectionColor: Color(0xFFFFD8B0),
-              selectionHandleColor: Color(0xFFF7941D),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF7941D),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: Colors.white,
-              labelStyle: const TextStyle(color: Colors.black),
-              enabledBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: Color(0xFFF7941D)),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: const BorderSide(
-                  color: Color(0xFFF7941D),
-                  width: 2,
-                ),
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
+          theme: AppTheme.light(),
           initialRoute: '/',
           routes: AppRoutes.routes,
           builder: (context, child) {
+            final media = MediaQuery.of(context);
+            final scaled = media.copyWith(
+              textScaler: media.textScaler.clamp(maxScaleFactor: 1.2),
+            );
             if (!isConnected) {
               return Scaffold(
                 backgroundColor: Colors.white,
@@ -113,12 +82,18 @@ class SandValleyApp extends StatelessWidget {
                         ),
                         textAlign: TextAlign.center,
                       ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'لا يوجد اتصال بالإنترنت\nسيعود التطبيق للعمل تلقائياً عند عودة الاتصال',
+                        style: TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),
               );
             }
-            return child ?? const SizedBox();
+            return MediaQuery(data: scaled, child: child ?? const SizedBox());
           },
         );
       },

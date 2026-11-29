@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -30,9 +33,8 @@ class _SeedTypeState extends State<SeedType> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final args =
-        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    if (args != null && seedId == null) {
+    final args = routeArgs(context);
+    if (args.isNotEmpty && seedId == null) {
       seedId = args['id'];
       seedName = args['name'];
       seedImage = args['image'];
@@ -57,11 +59,10 @@ class _SeedTypeState extends State<SeedType> {
           seedTypes = data['data']['Type'] ?? [];
         });
       } else {
-        final data = jsonDecode(response.body);
-        setState(() => error = data['message'] ?? 'فشل تحميل الأنواع');
+        setState(() => error = messageForResponse(response.statusCode, response.body, arabic: true));
       }
     } catch (e) {
-      setState(() => error = 'حدث خطأ: $e');
+      setState(() => error = friendlyError(e, arabic: true));
     } finally {
       setState(() => isLoading = false);
     }
@@ -77,17 +78,12 @@ class _SeedTypeState extends State<SeedType> {
       body: BackgroundContainer(
         child: SafeArea(
           child: isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xFFF7941D),
-                  ),
-                )
+              ? const AppLoading()
               : error != null
-                  ? Center(
-                      child: Text(
-                        error!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
+                  ? AppErrorView(
+                      message: error!,
+                      arabic: true,
+                      onRetry: () => _fetchSeedTypeData(seedId!),
                     )
                   : seedTypes.isEmpty
                       ? Center(
@@ -103,7 +99,7 @@ class _SeedTypeState extends State<SeedType> {
                               const Text(
                                 'لا توجد أنواع لهذا القسم',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: Colors.grey,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -171,6 +167,7 @@ class _SeedTypeState extends State<SeedType> {
                                           const EdgeInsets.only(bottom: 16.0),
                                       child: isEven
                                           ? CustomWidget2(
+animationIndex: index,
                                               customColor:
                                                   const Color(0xFFF7941D),
                                               customBorderColor:
@@ -194,6 +191,7 @@ class _SeedTypeState extends State<SeedType> {
                                               },
                                             )
                                           : CustomWidget2Reversed(
+animationIndex: index,
                                               customColor:
                                                   const Color(0xFFF7941D),
                                               customBorderColor:

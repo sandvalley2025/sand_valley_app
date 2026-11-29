@@ -48,9 +48,10 @@ class Descriptioncontainer extends StatelessWidget {
               child: Text(
                 text,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 15,
+                  height: 1.7,
                   color: Colors.black,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,

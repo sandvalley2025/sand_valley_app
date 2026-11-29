@@ -6,7 +6,10 @@ import 'package:sand_valley/widgets/customButton.dart';
 import 'package:sand_valley/widgets/customWidget2.dart';
 import 'package:sand_valley/widgets/customWidget2Reversed.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
+import 'package:sand_valley/services/api_http.dart' as http;
 
 class EngineerPage extends StatefulWidget {
   const EngineerPage({super.key});
@@ -21,6 +24,8 @@ class _EngineerPageState extends State<EngineerPage> {
   List<dynamic> engineers = [];
   bool isLoading = true;
   String? id;
+  String? _error;
+  bool _started = false;
 
   @override
   void initState() {
@@ -37,15 +42,25 @@ class _EngineerPageState extends State<EngineerPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args =
-        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    id ??= args?['id'];
-    if (id != null && engineers.isEmpty) {
-      _fetchEngineers(id!);
+    if (_started) return;
+    _started = true;
+    final args = routeArgs(context);
+    id = args['id']?.toString();
+    if (id == null || id!.isEmpty) {
+      // Opened without arguments (reload / deep link): go back to a safe page
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pushReplacementNamed(context, '/communicate-main');
+      });
+      return;
     }
+    _fetchEngineers(id!);
   }
 
   Future<void> _fetchEngineers(String id) async {
+    setState(() {
+      isLoading = true;
+      _error = null;
+    });
     try {
       final baseUrl = Provider.of<AppState>(context, listen: false).baseUrl;
       final response = await http.get(
@@ -58,11 +73,18 @@ class _EngineerPageState extends State<EngineerPage> {
           isLoading = false;
         });
       } else {
-        throw Exception('Failed to load engineers');
+        setState(() {
+          _error = messageForResponse(response.statusCode, response.body, arabic: true);
+          isLoading = false;
+        });
       }
     } catch (e) {
-      print('Error: $e');
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() {
+          _error = friendlyError(e, arabic: true);
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -114,10 +136,12 @@ class _EngineerPageState extends State<EngineerPage> {
               Expanded(
                 child:
                     isLoading
-                        ? const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xff006F54),
-                          ),
+                        ? const AppLoading()
+                        : _error != null
+                        ? AppErrorView(
+                          message: _error!,
+                          arabic: true,
+                          onRetry: () => _fetchEngineers(id!),
                         )
                         : engineers.isEmpty
                         ? const Center(
@@ -133,7 +157,7 @@ class _EngineerPageState extends State<EngineerPage> {
                               Text(
                                 'لا يوجد مهندسون حالياً',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: Colors.grey,
                                 ),
                               ),
@@ -151,7 +175,7 @@ class _EngineerPageState extends State<EngineerPage> {
                             final engineer = engineers[index];
                             final name = engineer['name'] ?? 'بدون اسم';
                             final image =
-                                engineer['img']['url'] ??
+                                engineer['img']?['url'] ??
                                 'assets/images/seeds-img.png';
                             final phone = engineer['phone'] ?? 'غير متوفر';
                             final isEven = index % 2 == 0;
@@ -159,6 +183,7 @@ class _EngineerPageState extends State<EngineerPage> {
                             final widget =
                                 isEven
                                     ? CustomWidget2(
+animationIndex: index,
                                       customBorderColor: const Color(
                                         0xff006F54,
                                       ),
@@ -173,6 +198,7 @@ class _EngineerPageState extends State<EngineerPage> {
                                       },
                                     )
                                     : CustomWidget2Reversed(
+animationIndex: index,
                                       customBorderColor: const Color(
                                         0xff006F54,
                                       ),

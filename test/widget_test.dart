@@ -1,30 +1,58 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sand_valley/main.dart';
+import 'package:sand_valley/theme/app_theme.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
+
+Widget host(Widget child) => MaterialApp(theme: AppTheme.light(), home: Scaffold(body: child));
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const SandValleyApp());
+  testWidgets('AppErrorView shows the message and calls retry', (tester) async {
+    var retried = 0;
+    await tester.pumpWidget(host(AppErrorView(message: 'Boom', onRetry: () => retried++)));
+    expect(find.text('Boom'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    expect(retried, 1);
+  });
 
+  testWidgets('AppErrorView uses Arabic label and offline icon for network errors', (tester) async {
+    await tester.pumpWidget(host(AppErrorView(
+      message: 'تعذر الاتصال بالخادم، تأكد من اتصالك بالإنترنت',
+      arabic: true,
+      onRetry: () {},
+    )));
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('AppErrorView without onRetry has no button', (tester) async {
+    await tester.pumpWidget(host(const AppErrorView(message: 'x')));
+    expect(find.byType(ElevatedButton), findsNothing);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('AppEmptyView and AppLoading render', (tester) async {
+    await tester.pumpWidget(host(const AppEmptyView(message: 'Nothing here')));
+    expect(find.text('Nothing here'), findsOneWidget);
+    await tester.pumpWidget(host(const AppLoading(label: 'Loading')));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Loading'), findsOneWidget);
+  });
+
+  testWidgets('showAppSnack shows error text', (tester) async {
+    await tester.pumpWidget(host(Builder(
+      builder: (c) => TextButton(onPressed: () => showAppSnack(c, 'Saved failed', error: true), child: const Text('go')),
+    )));
+    await tester.tap(find.text('go'));
     await tester.pump();
+    expect(find.text('Saved failed'), findsOneWidget);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('routeArgs returns an empty map instead of crashing without arguments', (tester) async {
+    late Map<String, dynamic> got;
+    await tester.pumpWidget(host(Builder(builder: (c) {
+      got = routeArgs(c);
+      return const SizedBox();
+    })));
+    expect(got, isEmpty);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/utils/route_args.dart';
 import 'package:sand_valley/widgets/background_container.dart';
 import 'package:sand_valley/widgets/basicContainer.dart';
 import 'package:sand_valley/widgets/circularImageContainer.dart';
@@ -11,16 +12,14 @@ class InsecticideDescriptionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args =
-        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final args = routeArgs(context);
 
     // Fallbacks in case arguments are missing
-    final typeId = args?['typeId'] ?? '';
-    final typeName = args?['typeName'] ?? '---';
-    final typeCompany = args?['typeCompany'] ?? '---';
-    final typeImage = args?['typeImage'] ?? 'assets/images/seeds-img.png';
+    final typeName = args['typeName'] ?? '---';
+    final typeCompany = args['typeCompany'] ?? '---';
+    final typeImage = args['typeImage'] ?? 'assets/images/seeds-img.png';
     final typeDescription =
-        args?['typeDescription'] ?? 'لا يوجد وصف متاح حالياً.';
+        args['typeDescription'] ?? 'لا يوجد وصف متاح حالياً.';
 
     return Scaffold(
       appBar: AppBar(
@@ -32,7 +31,9 @@ class InsecticideDescriptionPage extends StatelessWidget {
           BackgroundContainer(
             child: Align(
               alignment: Alignment.center,
-              child: Column(
+              child: SingleChildScrollView(
+physics: const BouncingScrollPhysics(),
+child: Column(
                 children: [
                   Roundedtopcontainer(
                     color: const Color(0xff006F54).withOpacity(0.69),
@@ -46,7 +47,9 @@ class InsecticideDescriptionPage extends StatelessWidget {
                     text: typeCompany,
                     color: const Color(0xff006F54),
                   ),
-                  Transform.translate(
+                  Padding(
+padding: const EdgeInsets.only(bottom: 40),
+child: Transform.translate(
                     offset: const Offset(0, 20),
                     child: Descriptioncontainer(
                       borderColor: const Color(0xff006F54),
@@ -54,8 +57,10 @@ class InsecticideDescriptionPage extends StatelessWidget {
                       text: typeDescription,
                     ),
                   ),
+),
                 ],
               ),
+),
             ),
           ),
           Positioned(

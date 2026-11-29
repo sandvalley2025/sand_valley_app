@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -21,19 +24,32 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
   late String fertilizerName;
   List<dynamic> types = [];
   bool _isLoading = true;
+  String? _error;
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    fertilizerId = args['id'];
-    fertilizerName = args['name'];
+    if (_started) return;
+    _started = true;
+    final args = routeArgs(context);
+    fertilizerId = '${args['id'] ?? ''}';
+    fertilizerName = '${args['name'] ?? ''}';
+    if (fertilizerId.isEmpty) {
+      // Opened without arguments (reload / deep link): go back to a safe page
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pushReplacementNamed(context, '/fertilizer-main');
+      });
+      return;
+    }
     _fetchFertilizerTypes();
   }
 
   Future<void> _fetchFertilizerTypes() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final baseUrl = Provider.of<AppState>(context, listen: false).baseUrl;
 
@@ -41,16 +57,16 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
         Uri.parse('$baseUrl/get-fertilizer-type/$fertilizerId'),
       );
 
-      final data = json.decode(response.body);
-      final List<dynamic> fetchedTypes = data['data']['Type'] ?? [];
-
-      setState(() {
-        types = fetchedTypes;
-      });
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        types = data['data']['Type'] ?? [];
+      } else {
+        _error = messageForResponse(response.statusCode, response.body, arabic: true);
+      }
     } catch (e) {
-      debugPrint("❌ Error fetching types: $e");
+      _error = friendlyError(e, arabic: true);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -64,11 +80,13 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xff7B970C),
-                  ),
-                )
+              ? const AppLoading()
+              : _error != null
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchFertilizerTypes,
+                    )
               : types.isEmpty
                   ? const Center(
                       child: Column(
@@ -79,7 +97,7 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
                           Text(
                             'لا توجد أنواع متاحة لهذا السماد',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               color: Colors.grey,
                             ),
                           ),
@@ -208,6 +226,7 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
                                 children: [
                                   isEven
                                       ? CustomWidget2(
+animationIndex: index,
                                           customBorderColor:
                                               const Color(0xff7B970C),
                                           customColor:
@@ -218,6 +237,7 @@ class _FertilizerTypeOnePageState extends State<FertilizerTypeOnePage> {
                                           arguments: arguments ?? {},
                                         )
                                       : CustomWidget2Reversed(
+animationIndex: index,
                                           customBorderColor:
                                               const Color(0xff7B970C),
                                           customColor:

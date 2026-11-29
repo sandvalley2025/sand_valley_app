@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sand_valley/widgets/animations.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
 class CustomWidget2Reversed extends StatelessWidget {
@@ -8,6 +9,7 @@ class CustomWidget2Reversed extends StatelessWidget {
   final Color customColor;
   final Color customBorderColor;
   final Map<String, dynamic>? arguments;
+  final int animationIndex;
 
   const CustomWidget2Reversed({
     super.key,
@@ -17,6 +19,7 @@ class CustomWidget2Reversed extends StatelessWidget {
     required this.arguments,
     required this.customColor,
     required this.customBorderColor,
+    this.animationIndex = 0,
   });
 
   @override
@@ -24,13 +27,17 @@ class CustomWidget2Reversed extends StatelessWidget {
     double deviceWidth = MediaQuery.of(context).size.width;
     final isNetworkImage = image.toLowerCase().startsWith('http');
 
-    return Container(
+    return FadeSlideIn(
+      index: animationIndex,
+      dx: 24,
+      dy: 14,
+      child: Container(
       height: 150,
       width: deviceWidth * 0.9,
       child: Row(
         children: [
           Expanded(
-            child: GestureDetector(
+            child: PressableScale(
               onTap: () {
                 Navigator.pushNamed(context, routeName, arguments: arguments);
               },
@@ -62,6 +69,7 @@ class CustomWidget2Reversed extends StatelessWidget {
                               isNetworkImage
                                   ? Image.network(
                                     image,
+                                    frameBuilder: fadeInFrameBuilder,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) {
                                       return Container(
@@ -101,6 +109,7 @@ class CustomWidget2Reversed extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

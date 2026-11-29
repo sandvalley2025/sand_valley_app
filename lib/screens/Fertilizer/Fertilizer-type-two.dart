@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -23,33 +26,48 @@ class _FertilizerTypeTwoPageState extends State<FertilizerTypeTwoPage> {
   late String categoryId;
   late String typeId;
   late String name;
+  String? _error;
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    categoryId = args['categoryId'];
-    typeId = args['typeId'];
-    name = args['name'];
+    if (_started) return;
+    _started = true;
+    final args = routeArgs(context);
+    categoryId = '${args['categoryId'] ?? ''}';
+    typeId = '${args['typeId'] ?? ''}';
+    name = '${args['name'] ?? ''}';
+    if (categoryId.isEmpty || typeId.isEmpty) {
+      // Opened without arguments (reload / deep link): go back to a safe page
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pushReplacementNamed(context, '/fertilizer-main');
+      });
+      return;
+    }
     _fetchNestedTypes();
   }
 
   Future<void> _fetchNestedTypes() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final baseUrl = Provider.of<AppState>(context, listen: false).baseUrl;
       final response = await http.get(
         Uri.parse('$baseUrl/get-fertilizer-nested-type/$categoryId/$typeId'),
       );
-      final data = json.decode(response.body);
-      setState(() {
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
         types = data['data'] ?? [];
-      });
+      } else {
+        _error = messageForResponse(response.statusCode, response.body, arabic: true);
+      }
     } catch (e) {
-      debugPrint("❌ Error fetching nested types: $e");
+      _error = friendlyError(e, arabic: true);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -63,9 +81,13 @@ class _FertilizerTypeTwoPageState extends State<FertilizerTypeTwoPage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xff7B970C)),
-                )
+              ? const AppLoading()
+              : _error != null
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchNestedTypes,
+                    )
               : types.isEmpty
                   ? const Center(
                       child: Column(
@@ -75,7 +97,7 @@ class _FertilizerTypeTwoPageState extends State<FertilizerTypeTwoPage> {
                           SizedBox(height: 10),
                           Text(
                             'لا توجد أنواع فرعية متاحة',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                            style: TextStyle(fontSize: 14, color: Colors.grey),
                           ),
                         ],
                       ),
@@ -157,6 +179,7 @@ class _FertilizerTypeTwoPageState extends State<FertilizerTypeTwoPage> {
                                       const EdgeInsets.only(bottom: 16.0),
                                   child: isEven
                                       ? CustomWidget2(
+animationIndex: index,
                                           customBorderColor:
                                               const Color(0xff7B970C),
                                           customColor:
@@ -174,6 +197,7 @@ class _FertilizerTypeTwoPageState extends State<FertilizerTypeTwoPage> {
                                           },
                                         )
                                       : CustomWidget2Reversed(
+animationIndex: index,
                                           customBorderColor:
                                               const Color(0xff7B970C),
                                           customColor:

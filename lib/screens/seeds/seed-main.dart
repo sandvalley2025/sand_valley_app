@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:sand_valley/services/api_errors.dart';
+import 'package:sand_valley/utils/route_args.dart';
+import 'package:sand_valley/widgets/state_views.dart';
+import 'package:sand_valley/services/api_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:sand_valley/providers/app_state.dart';
 import 'package:sand_valley/widgets/background_container.dart';
@@ -53,10 +56,10 @@ class _SeedMainPageState extends State<SeedMainPage> {
           };
         }).toList();
       } else {
-        _error = 'Failed to load data: ${res.statusCode}';
+        _error = messageForResponse(res.statusCode, res.body, arabic: true);
       }
     } catch (e) {
-      _error = 'Error fetching data: $e';
+      _error = friendlyError(e, arabic: true);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -72,17 +75,12 @@ class _SeedMainPageState extends State<SeedMainPage> {
       body: BackgroundContainer(
         child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xffFFA927),
-                  ),
-                )
+              ? const AppLoading()
               : _error != null
-                  ? Center(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
+                  ? AppErrorView(
+                      message: _error!,
+                      arabic: true,
+                      onRetry: _fetchSeeds,
                     )
                   : seedList.isEmpty
                       ? const Center(
@@ -98,7 +96,7 @@ class _SeedMainPageState extends State<SeedMainPage> {
                               Text(
                                 'لا توجد بذور متاحة حالياً',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   color: Colors.grey,
                                 ),
                               ),
@@ -140,7 +138,9 @@ class _SeedMainPageState extends State<SeedMainPage> {
                                     const Center(
                                       child: Padding(
                                         padding: EdgeInsets.only(bottom: 70),
-                                        child: Row(
+                                        child: FittedBox(
+fit: BoxFit.scaleDown,
+child: Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
@@ -161,6 +161,7 @@ class _SeedMainPageState extends State<SeedMainPage> {
                                             ),
                                           ],
                                         ),
+),
                                       ),
                                     ),
                                     const Positioned(
@@ -193,6 +194,7 @@ class _SeedMainPageState extends State<SeedMainPage> {
                                           const EdgeInsets.only(bottom: 20.0),
                                       child: isEven
                                           ? CustomWidget2(
+animationIndex: index,
                                               customColor:
                                                   const Color(0xFFF7941D),
                                               customBorderColor:
@@ -207,6 +209,7 @@ class _SeedMainPageState extends State<SeedMainPage> {
                                               },
                                             )
                                           : CustomWidget2Reversed(
+animationIndex: index,
                                               customColor:
                                                   const Color(0xFFF7941D),
                                               customBorderColor:
